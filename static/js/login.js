@@ -129,11 +129,17 @@ async function handleLogin(event) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password })
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(json.error || 'Invalid username or password.');
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        // Static hosting (GitHub Pages / Vercel static) returns HTML 404/405 for /api/*
+        data = offlineLogin(username, password);
+      } else {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(json.error || 'Invalid username or password.');
+        }
+        data = json;
       }
-      data = json;
     } catch (err) {
       // Fall back to offline mode ONLY if backend server is unreachable
       if (err instanceof TypeError || /failed to fetch|networkerror/i.test(err.message)) {

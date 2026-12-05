@@ -362,6 +362,12 @@ async function apiRequest(endpoint, method = 'GET', body = null) {
     return handleOfflineFallback(endpoint, method, body);
   }
 
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    // Static hosting (GitHub Pages / Vercel static) returns HTML 404/405 for /api/*
+    return handleOfflineFallback(endpoint, method, body);
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || 'Request failed with status ' + res.status);
@@ -1333,22 +1339,49 @@ async function openNoDuesModal() {
 
 function exportStudentsCSV() {
   const token = getAuthToken();
-  const link = document.createElement('a');
-  link.href = `/api/admin/export?token=${token}`;
-  // We can fetch via blob to attach authorization header
-  fetch('/api/admin/export', {
+  const filename = `students_fee_report_${new Date().toISOString().split('T')[0]}.csv`;
+
+  const downloadLocalCsv = () => {
+    const rows = [
+      ['Roll Number', 'Student Name', 'Email', 'Phone', 'Course', 'Year', 'Tuition Fee (Rs)', 'Other Fee (Rs)', 'Total Fee (Rs)', 'Paid Fee (Rs)', 'Pending Fee (Rs)', 'Status', 'Due Date']
+    ];
+    allAdminStudents.forEach(s => {
+      rows.push([
+        s.roll_no, s.full_name, s.email || '', s.phone || '', s.course, s.year,
+        s.tuition_fee, s.other_fee, s.total_fee, s.paid_fee, s.pending_fee, s.status, s.due_date || ''
+      ]);
+    });
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  fetch(`${API_BASE}/admin/export`, {
     headers: { 'Authorization': `Bearer ${token}` }
   })
-  .then(res => res.blob())
+  .then(res => {
+    const ct = res.headers.get('content-type') || '';
+    if (!res.ok || !ct.includes('text/csv')) {
+      throw new Error('use_local_csv');
+    }
+    return res.blob();
+  })
   .then(blob => {
     const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
     link.href = url;
-    link.download = `students_fee_report_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   })
-  .catch(err => showToast('Export failed: ' + err.message, 'error'));
+  .catch(() => downloadLocalCsv());
 }
 
 async function broadcastFeeReminders() {

@@ -1,0 +1,14 @@
+{
+  "redirects": [
+    {
+      "source": "/login",
+      "destination": "/static/login.html",
+      "permanent": false
+    },
+    {
+      "source": "/login.html",
+      "destination": "/static/login.html",
+      "permanent": false
+    }
+  ]
+}
