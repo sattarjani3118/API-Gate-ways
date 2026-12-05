@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — EduPay Campus Fee Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- App Splash / Welcome Screen 3D Animation -->
+  <div id="app-splash-screen" class="app-splash-screen">
+    <div class="splash-content">
+      <div class="splash-3d-stage">
+        <div class="splash-3d-orbit splash-3d-orbit-1"></div>
+        <div class="splash-3d-orbit splash-3d-orbit-2"></div>
+        <div class="splash-3d-coin-card">
+          <div class="splash-3d-coin-face coin-face-front">
+            <div class="coin-inner-ring">
+              <span class="coin-badge-cap">🎓</span>
+              <span class="coin-symbol">₹</span>
+            </div>
+          </div>
+          <div class="splash-3d-coin-face coin-face-back">
+            <div class="coin-inner-ring">
+              <span class="coin-symbol-back">EDUPAY</span>
+              <span class="coin-badge-star">★ OFFICIAL ★</span>
+            </div>
+          </div>
+        </div>
+        <div class="splash-3d-shadow"></div>
+      </div>
+      <h1 class="splash-title">EduPay <span>Portal</span></h1>
+      <p class="splash-tagline">Campus Fee & Digital Accounts ERP</p>
+      <div class="splash-loader-bar">
+        <div class="splash-loader-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="navbar">
+    <a href="login.html" class="brand">
+      <div class="brand-logo-wrap">
+        <svg class="brand-logo-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="brandLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#06b6d4" />
+              <stop offset="55%" stop-color="#0284c7" />
+              <stop offset="100%" stop-color="#0d9488" />
+            </linearGradient>
+            <linearGradient id="brandGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a" />
+              <stop offset="50%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#d97706" />
+            </linearGradient>
+          </defs>
+          <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#brandLogoGrad)" />
+          <path d="M24 11L38 18.5L24 26L10 18.5L24 11Z" fill="#ffffff" />
+          <path d="M15 21.5V28C15 31.5 19 33.5 24 33.5C29 33.5 33 31.5 33 28V21.5L24 26.5L15 21.5Z" fill="rgba(255,255,255,0.85)" />
+          <circle cx="24" cy="27" r="7.5" fill="url(#brandGoldGrad)" stroke="#ffffff" stroke-width="1.5" />
+          <text x="24" y="31" font-size="10" font-weight="900" text-anchor="middle" fill="#78350f" font-family="-apple-system, sans-serif">₹</text>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">EduPay <span class="brand-pill">CAMPUS</span></span>
+        <span class="brand-sub">Fee Management System</span>
+      </div>
+    </a>
+    <div class="nav-actions">
+      <span class="count-pill">Academic Year 2026–27</span>
+    </div>
+  </header>
+
+  <!-- Main Login Container -->
+  <main class="app-wrapper">
+    <section id="view-login" class="auth-container">
+      <div class="auth-3d-backdrop">
+        <div class="auth-orb orb-cyan"></div>
+        <div class="auth-orb orb-indigo"></div>
+        <div class="auth-orb orb-teal"></div>
+      </div>
+
+      <div class="auth-layout">
+        <div class="auth-card">
+          <div class="auth-header">
+            <div class="auth-logo-circle">
+              <svg viewBox="0 0 48 48" fill="none" style="width: 32px; height: 32px;">
+                <path d="M24 11L38 18.5L24 26L10 18.5L24 11Z" fill="#ffffff" />
+                <path d="M15 21.5V28C15 31.5 19 33.5 24 33.5C29 33.5 33 31.5 33 28V21.5L24 26.5L15 21.5Z" fill="rgba(255,255,255,0.85)" />
+                <circle cx="24" cy="27" r="7.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
+                <text x="24" y="31" font-size="10" font-weight="900" text-anchor="middle" fill="#78350f" font-family="-apple-system, sans-serif">₹</text>
+              </svg>
+            </div>
+            <h2>Sign in to EduPay</h2>
+            <p>Select your portal role to continue</p>
+          </div>
+
+          <div class="role-tabs">
+            <button type="button" class="role-tab active" id="tab-login-student" onclick="setLoginRole('student')">
+              👨‍🎓 Student Portal
+            </button>
+            <button type="button" class="role-tab" id="tab-login-admin" onclick="setLoginRole('admin')">
+              🛡️ Admin Console
+            </button>
+          </div>
+
+          <div id="login-error" class="alert alert-danger" style="display: none;"></div>
+
+          <form id="form-login" onsubmit="handleLogin(event)">
+            <div class="form-group">
+              <label class="form-label" id="lbl-username">Student Roll Number</label>
+              <div class="input-with-icon">
+                <span class="input-icon">🆔</span>
+                <input type="text" id="login-username" class="form-control" placeholder="e.g. 21B81A0501" required autocomplete="username">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Password</label>
+              <div class="input-with-icon">
+                <span class="input-icon">🔒</span>
+                <input type="password" id="login-password" class="form-control" placeholder="Enter portal password" required autocomplete="current-password">
+                <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility()" title="Show/Hide Password">👁️</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-login-submit" id="btn-login-submit">
+              Sign In to Account →
+            </button>
+          </form>
+
+          <!-- Quick Demo Credentials Reference -->
+          <div class="demo-creds-box">
+            <div class="demo-creds-title">⚡ Portal Demo Accounts (Click to Fill)</div>
+            <div class="demo-cred-grid">
+              <button type="button" class="demo-cred-btn" onclick="quickFill('admin', 'admin@123', 'admin')">
+                <span class="cred-role">🛡️ Admin</span>
+                <code>admin / admin@123</code>
+              </button>
+              <button type="button" class="demo-cred-btn" onclick="quickFill('21B81A0501', 'student123', 'student')">
+                <span class="cred-role">👨‍🎓 Aarav (Due)</span>
+                <code>21B81A0501 / student123</code>
+              </button>
+              <button type="button" class="demo-cred-btn" onclick="quickFill('21B81A0502', 'student123', 'student')">
+                <span class="cred-role">🎓 Priya (Cleared)</span>
+                <code>21B81A0502 / student123</code>
+              </button>
+              <button type="button" class="demo-cred-btn" onclick="quickFill('21B81A0503', 'student123', 'student')">
+                <span class="cred-role">👨‍🎓 Rohan (Partial)</span>
+                <code>21B81A0503 / student123</code>
+              </button>
+            </div>
+          </div>
+
+          <div class="auth-footer-note">
+            <span>🔒 Secured Campus ERP Session</span>
+            <span class="auth-dot">•</span>
+            <span>AY 2026–27</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/login.js"></script>
+</body>
+</html>

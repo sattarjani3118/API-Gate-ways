@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduPay Campus — Student Fee Management Portal</title>
+  <script>
+    if (!localStorage.getItem('token')) {
+      window.location.replace('login.html');
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="navbar">
+    <a href="#" class="brand" onclick="location.reload(); return false;">
+      <div class="brand-logo-wrap">
+        <svg class="brand-logo-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="brandLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#06b6d4" />
+              <stop offset="55%" stop-color="#0284c7" />
+              <stop offset="100%" stop-color="#0d9488" />
+            </linearGradient>
+            <linearGradient id="brandGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a" />
+              <stop offset="50%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#d97706" />
+            </linearGradient>
+          </defs>
+          <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#brandLogoGrad)" />
+          <path d="M24 11L38 18.5L24 26L10 18.5L24 11Z" fill="#ffffff" />
+          <path d="M15 21.5V28C15 31.5 19 33.5 24 33.5C29 33.5 33 31.5 33 28V21.5L24 26.5L15 21.5Z" fill="rgba(255,255,255,0.85)" />
+          <circle cx="24" cy="27" r="7.5" fill="url(#brandGoldGrad)" stroke="#ffffff" stroke-width="1.5" />
+          <text x="24" y="31" font-size="10" font-weight="900" text-anchor="middle" fill="#78350f" font-family="-apple-system, sans-serif">₹</text>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">EduPay <span class="brand-pill">CAMPUS</span></span>
+        <span class="brand-sub">Fee Management System</span>
+      </div>
+    </a>
+    <div class="nav-actions">
+      <!-- Notification Dropdown Launcher -->
+      <div class="notif-wrapper" id="nav-notif-box" style="display: none; position: relative;">
+        <button class="notif-btn" onclick="toggleNotifDropdown()" title="Notifications">
+          🔔
+          <span id="notif-badge" class="notif-badge" style="display: none;">0</span>
+        </button>
+        <div id="notif-dropdown" class="notif-dropdown">
+          <div class="notif-header">
+            <span>Notifications</span>
+            <button class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 2px 6px;" onclick="markAllNotificationsRead()">Mark read</button>
+          </div>
+          <div id="notif-list" class="notif-list">
+            <div style="padding: 1rem; text-align: center; color: var(--slate-500); font-size: 0.8rem;">No notices yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="nav-user-info" class="user-badge" style="display: none;">
+        <span id="user-display-name">User</span>
+        <span id="user-role-pill" class="user-role-tag role-student">Student</span>
+      </div>
+      <button id="btn-logout" class="btn btn-secondary btn-sm" style="display: none;" onclick="logout()">
+        Sign Out
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="app-wrapper">
+
+    <!-- Student View -->
+    <section id="view-student" style="display: none;">
+      <!-- Hero Banner -->
+      <div class="student-banner">
+        <div class="student-banner-title">
+          <h2 id="st-name">Student Name</h2>
+          <p id="st-meta">Roll No: 21B81A0501 • B.Tech CSE • 3rd Year</p>
+        </div>
+        <div class="student-due-pill">
+          <div class="label">Pending Fee Balance</div>
+          <div class="val" id="st-banner-pending">₹0</div>
+        </div>
+      </div>
+
+      <!-- Quick Metrics -->
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-label">Total Prescribed Fee</div>
+          <div class="stat-value" id="st-total-fee">₹0</div>
+          <div class="stat-meta">Tuition + Other Institution Charges</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Total Fee Paid</div>
+          <div class="stat-value" id="st-paid-fee">₹0</div>
+          <div class="stat-meta" id="st-paid-pct">0% Cleared</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Pending / Outstanding</div>
+          <div class="stat-value" id="st-pending-fee">₹0</div>
+          <div class="stat-meta" id="st-due-date">Due date: N/A</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">Account Status</div>
+          <div class="stat-value" id="st-status-badge" style="font-size: 1.25rem; margin-top: 0.6rem;">
+            <span class="badge badge-partial">Pending</span>
+          </div>
+          <div class="stat-meta">Academic Year 2026-27</div>
+        </div>
+      </div>
+
+      <!-- Payment Progress Bar -->
+      <div class="content-box" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem;">
+          <span>Fee Settlement Progress</span>
+          <span id="st-progress-label">0%</span>
+        </div>
+        <div class="fee-progress-track">
+          <div id="st-progress-fill" class="fee-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--slate-500); margin-top: 0.5rem;">
+          <span id="st-breakdown-tuition">Tuition: ₹0</span>
+          <span id="st-breakdown-other">Other Fees: ₹0</span>
+          <span id="st-breakdown-pending">Pending: ₹0</span>
+        </div>
+      </div>
+
+      <!-- No-Dues Certificate Card (Visible when cleared) -->
+      <div class="content-box nodues-banner-card" id="st-nodues-card" style="display: none;">
+        <div class="content-header" style="border-bottom: none; padding-bottom: 1.15rem; background: transparent;">
+          <div>
+            <h3 style="color: #065f46; display: flex; align-items: center; gap: 0.5rem;">
+              <span>🎓</span> Official No-Dues Clearance Issued
+            </h3>
+            <p style="font-size: 0.85rem; color: #047857; margin-top: 0.3rem; max-width: 640px;">
+              Your fee dues for the academic term are fully settled. You are eligible to generate your official clearance certificate for examinations and semester registration.
+            </p>
+          </div>
+          <button class="btn btn-success" onclick="openNoDuesModal()">
+            📜 View No-Dues Certificate
+          </button>
+        </div>
+      </div>
+
+      <!-- Action Card -->
+      <div class="content-box" id="st-pay-action-card">
+        <div class="content-header">
+          <h3>Fee Settlement</h3>
+          <button class="btn btn-primary" onclick="openStudentPayModal()">
+            💳 Make a Fee Payment
+          </button>
+        </div>
+        <div class="content-body" style="font-size: 0.88rem; color: var(--slate-600);">
+          Students can make partial or full online payments toward pending tuition or institute dues. Upon settlement, your balance updates immediately and a verified receipt is generated.
+        </div>
+      </div>
+
+      <!-- Payment History Table -->
+      <div class="content-box">
+        <div class="content-header">
+          <h3>Your Payment Receipts</h3>
+          <span style="font-size: 0.8rem; color: var(--slate-500);" id="st-payments-count">0 Records</span>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Receipt #</th>
+                <th>Date</th>
+                <th>Payment Mode</th>
+                <th>Description</th>
+                <th>Amount Paid</th>
+                <th>Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="st-payments-tbody">
+              <tr><td colspan="6" style="text-align: center; color: var(--slate-500);">No payments logged yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dedicated Payment Success / Completed Page -->
+    <section id="view-payment-success" class="payment-success-view" style="display: none;">
+      <div class="success-page-card">
+        <!-- Success Header & 3D Animated Checkmark -->
+        <div class="success-page-header">
+          <div class="success-icon-3d">
+            <div class="success-pulse-ring"></div>
+            <div class="success-circle-icon">
+              <svg viewBox="0 0 52 52" class="checkmark-svg">
+                <circle class="checkmark-circle-svg" cx="26" cy="26" r="24" fill="none"/>
+                <path class="checkmark-check-svg" fill="none" d="M14.5 27.2l7.1 7.2 16.5-16.5"/>
+              </svg>
+            </div>
+          </div>
+          <span class="success-badge-pill">Payment Verified & Settled</span>
+          <h2 class="success-title">Fee Payment Completed!</h2>
+          <p class="success-subtitle">
+            Your transaction has been securely processed and credited to your campus account. Below is your official computerized fee e-receipt.
+          </p>
+        </div>
+
+        <!-- Official E-Receipt Panel -->
+        <div class="receipt-paper" id="official-printable-receipt">
+          <div class="receipt-paper-header">
+            <div class="receipt-college-brand">
+              <div class="receipt-logo-icon">🎓</div>
+              <div>
+                <h3>EDUPAY CAMPUS ACCOUNTS SYSTEM</h3>
+                <p>Office of the Bursar & Student Accounts Division • Official E-Receipt</p>
+              </div>
+            </div>
+            <div class="receipt-status-stamp">
+              <span>PAID & VERIFIED</span>
+            </div>
+          </div>
+
+          <div class="receipt-amount-banner">
+            <div class="amount-label">Total Amount Paid</div>
+            <div class="amount-value" id="succ-pay-amount">₹0</div>
+            <div class="amount-meta" id="succ-pay-mode-badge">Via UPI / Online Gateway</div>
+          </div>
+
+          <div class="receipt-details-grid">
+            <div class="receipt-field">
+              <span class="field-label">Official Receipt Number</span>
+              <span class="field-val highlight" id="succ-receipt-no">REC-00000000</span>
+            </div>
+            <div class="receipt-field">
+              <span class="field-label">Payment Date & Time</span>
+              <span class="field-val" id="succ-payment-date">--</span>
+            </div>
+            <div class="receipt-field">
+              <span class="field-label">Student Name</span>
+              <span class="field-val bold" id="succ-student-name">--</span>
+            </div>
+            <div class="receipt-field">
+              <span class="field-label">Roll Number / Student ID</span>
+              <span class="field-val" id="succ-roll-no">--</span>
+            </div>
+            <div class="receipt-field">
+              <span class="field-label">Academic Course & Year</span>
+              <span class="field-val" id="succ-course">B.Tech CSE</span>
+            </div>
+            <div class="receipt-field">
+              <span class="field-label">Payment Gateway Mode</span>
+              <span class="field-val" id="succ-payment-mode">UPI</span>
+            </div>
+            <div class="receipt-field">
+              <span class="field-label">Transaction Remarks</span>
+              <span class="field-val" id="succ-remarks">Academic Semester Fee Settlement</span>
+            </div>
+            <div class="receipt-field">
+              <span class="field-label">Remaining Pending Dues</span>
+              <span class="field-val due" id="succ-remaining-due">₹0</span>
+            </div>
+          </div>
+
+          <div class="receipt-paper-footer">
+            <div class="receipt-security-note">
+              🔒 <strong>Official E-Verification:</strong> This is a secure computer-generated receipt with central repository confirmation. Valid without handwritten signature.
+            </div>
+            <div class="receipt-signature-block">
+              <div class="signature-line"></div>
+              <span>Finance & Accounts Controller</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Success Actions -->
+        <div class="success-actions-row">
+          <button type="button" class="btn btn-secondary btn-lg" onclick="returnToStudentDashboard()">
+            ← Back to Student Dashboard
+          </button>
+          <div class="success-actions-right">
+            <button type="button" class="btn btn-primary btn-lg" onclick="printSuccessReceipt()">
+              🖨️ Print / Download Official Receipt
+            </button>
+            <button type="button" class="btn btn-success btn-lg" id="succ-btn-nodues" style="display: none;" onclick="openNoDuesModal()">
+              🎓 Get No-Dues Clearance Pass
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin View -->
+    <section id="view-admin" style="display: none;">
+      <!-- Admin Top Metrics -->
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-label">Total Enrolled Students</div>
+          <div class="stat-value" id="adm-total-students">0</div>
+          <div class="stat-meta">Registered candidate profiles</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Total Fee Collected</div>
+          <div class="stat-value" id="adm-total-paid">₹0</div>
+          <div class="stat-meta" id="adm-collection-rate">0% Collection Rate</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Total Pending Receivables</div>
+          <div class="stat-value" id="adm-total-pending">₹0</div>
+          <div class="stat-meta" id="adm-defaulter-count">0 students with dues</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">Total Demand</div>
+          <div class="stat-value" id="adm-total-fee">₹0</div>
+          <div class="stat-meta">Gross expected semester fees</div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" id="tab-adm-students" onclick="switchAdminTab('students')">Student Directory & Fee Status</button>
+        <button class="admin-tab" id="tab-adm-defaulters" onclick="switchAdminTab('defaulters')">Pending Fee Defaulters</button>
+        <button class="admin-tab" id="tab-adm-transactions" onclick="switchAdminTab('transactions')">Recent Payment Ledger</button>
+      </div>
+
+      <!-- Admin Tab 1: Students Directory -->
+      <div id="adm-tab-students-content">
+        <div class="content-box">
+          <div class="content-header">
+            <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
+              <input type="text" id="adm-search-input" class="form-control" style="width: 220px;" placeholder="Search roll no, name..." oninput="filterAdminStudents()">
+              <select id="adm-course-select" class="form-control" style="width: 160px;" onchange="filterAdminStudents()">
+                <option value="all">All Programs</option>
+                <option value="B.Tech CSE">B.Tech CSE</option>
+                <option value="B.Tech IT">B.Tech IT</option>
+                <option value="B.Tech ECE">B.Tech ECE</option>
+                <option value="B.Tech AI & DS">B.Tech AI & DS</option>
+              </select>
+              <select id="adm-status-select" class="form-control" style="width: 140px;" onchange="filterAdminStudents()">
+                <option value="all">All Statuses</option>
+                <option value="Cleared">Cleared</option>
+                <option value="Partial">Partial</option>
+                <option value="Unpaid">Unpaid</option>
+              </select>
+              <span id="adm-student-count-badge" class="count-pill">0 Students</span>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+              <button class="btn btn-secondary" onclick="exportStudentsCSV()">
+                📥 Export CSV
+              </button>
+              <button class="btn btn-success" onclick="openBulkEnrollModal()">
+                ⚡ Bulk Enroll (Any Count)
+              </button>
+              <button class="btn btn-primary" onclick="openAddStudentModal()">
+                + Enroll Student
+              </button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll Number</th>
+                  <th>Student Name</th>
+                  <th>Course / Year</th>
+                  <th>Total Fee</th>
+                  <th>Paid Fee</th>
+                  <th>Pending Balance</th>
+                  <th>Status</th>
+                  <th>Due Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adm-students-tbody">
+                <tr><td colspan="9" style="text-align: center;">Loading students...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Tab 2: Defaulters -->
+      <div id="adm-tab-defaulters-content" style="display: none;">
+        <div class="content-box">
+          <div class="content-header">
+            <div>
+              <h3>Students with Outstanding / Pending Dues</h3>
+              <p style="font-size: 0.78rem; color: var(--slate-500); margin-top: 2px;">Track students who have unpaid balances past or approaching due dates</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button class="btn btn-primary btn-sm" onclick="broadcastFeeReminders()">
+                📢 Broadcast Reminders to All
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="window.print()">
+                🖨️ Print Defaulter List
+              </button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll No</th>
+                  <th>Name</th>
+                  <th>Course</th>
+                  <th>Phone / Email</th>
+                  <th>Total Fee</th>
+                  <th>Amount Paid</th>
+                  <th>Pending Due</th>
+                  <th>Due Date</th>
+                  <th>Quick Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adm-defaulters-tbody">
+                <tr><td colspan="9" style="text-align: center;">No pending dues found.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Tab 3: Transactions -->
+      <div id="adm-tab-transactions-content" style="display: none;">
+        <div class="content-box">
+          <div class="content-header">
+            <h3>Recent Fee Payments Ledger</h3>
+            <button class="btn btn-secondary btn-sm" onclick="loadAdminOverview()">Refresh Ledger</button>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Receipt #</th>
+                  <th>Student</th>
+                  <th>Roll No</th>
+                  <th>Payment Date</th>
+                  <th>Payment Mode</th>
+                  <th>Amount Paid</th>
+                  <th>Receipt</th>
+                </tr>
+              </thead>
+              <tbody id="adm-transactions-tbody">
+                <tr><td colspan="7" style="text-align: center;">Loading payments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add Student -->
+  <div id="modal-add-student" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4>Enroll New Student</h4>
+        <button class="modal-close" onclick="closeModal('modal-add-student')">&times;</button>
+      </div>
+      <form onsubmit="handleCreateStudent(event)">
+        <div class="modal-body">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Roll Number *</label>
+              <input type="text" id="add-roll" class="form-control" placeholder="e.g. 21B81A0510" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Full Name *</label>
+              <input type="text" id="add-name" class="form-control" placeholder="Student name" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input type="email" id="add-email" class="form-control" placeholder="name@college.edu">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone Number</label>
+              <input type="tel" id="add-phone" class="form-control" placeholder="9876543210">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Course / Program</label>
+              <input type="text" id="add-course" class="form-control" placeholder="e.g. B.Tech CSE" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Year / Semester</label>
+              <input type="text" id="add-year" class="form-control" placeholder="e.g. 2nd Year" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Tuition Fee (₹) *</label>
+              <input type="number" id="add-tuition" class="form-control" placeholder="70000" min="0" step="any" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Other Fees (₹)</label>
+              <input type="number" id="add-other" class="form-control" placeholder="10000" min="0" step="any" value="0">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Initial Paid (₹)</label>
+              <input type="number" id="add-paid" class="form-control" placeholder="0" min="0" step="any" value="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Due Date</label>
+              <input type="date" id="add-due-date" class="form-control">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Student Login Password</label>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="text" id="add-password" class="form-control" value="student123" placeholder="Set password" required>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="generateRandomStudentPassword()" style="white-space: nowrap;">
+                🎲 Auto-Generate
+              </button>
+            </div>
+            <p style="font-size: 0.75rem; color: #059669; margin-top: 4px; font-weight: 600;">
+              ✓ The student will log in using their <strong>Roll Number</strong> as username and this <strong>Password</strong>.
+            </p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-add-student')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Bulk Student Enrollment (Any number of students) -->
+  <div id="modal-bulk-student" class="modal-overlay">
+    <div class="modal-card" style="max-width: 640px;">
+      <div class="modal-header">
+        <h4>⚡ Bulk Student Enrollment & Credential Generator</h4>
+        <button class="modal-close" onclick="closeModal('modal-bulk-student')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="role-tabs" style="margin-bottom: 1.25rem;">
+          <button type="button" class="role-tab active" id="tab-bulk-auto" onclick="switchBulkTab('auto')">⚡ Fast Generator (Any Count)</button>
+          <button type="button" class="role-tab" id="tab-bulk-paste" onclick="switchBulkTab('paste')">📋 Paste CSV Rows</button>
+        </div>
+
+        <!-- Sub-panel 1: Fast Auto Batch Generator -->
+        <div id="bulk-panel-auto">
+          <div class="alert alert-success" style="font-size: 0.82rem; margin-bottom: 1rem;">
+            Auto-generate and enroll <strong>any number of students</strong> with pre-calculated fees, realistic names, non-colliding roll numbers, and unique student passwords in seconds!
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Number of Students to Enroll *</label>
+              <input type="number" id="bulk-gen-count" class="form-control" min="1" max="5000" value="50" placeholder="Enter any number (e.g. 25, 100, 500)" required>
+              <div class="quick-chips-row">
+                <button type="button" class="quick-chip-btn" onclick="setBulkCount(10)">10</button>
+                <button type="button" class="quick-chip-btn" onclick="setBulkCount(50)">50</button>
+                <button type="button" class="quick-chip-btn" onclick="setBulkCount(100)">100</button>
+                <button type="button" class="quick-chip-btn" onclick="setBulkCount(250)">250</button>
+                <button type="button" class="quick-chip-btn" onclick="setBulkCount(500)">500</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Academic Program</label>
+              <input type="text" id="bulk-gen-course" list="course-options-list" class="form-control" value="B.Tech CSE" placeholder="Select or type program">
+              <datalist id="course-options-list">
+                <option value="B.Tech CSE">
+                <option value="B.Tech IT">
+                <option value="B.Tech ECE">
+                <option value="B.Tech AI & DS">
+                <option value="B.Tech EEE">
+                <option value="B.Tech Mechanical">
+                <option value="MCA">
+                <option value="MBA">
+              </datalist>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Roll Number Prefix</label>
+            <input type="text" id="bulk-gen-prefix" class="form-control" value="23B81A05" placeholder="e.g. 23B81A05">
+            <small style="color: var(--slate-500); font-size: 0.75rem;">Roll numbers will be numbered automatically: 23B81A05001, 23B81A05002, etc.</small>
+          </div>
+          <button type="button" class="btn btn-success" style="width: 100%; margin-top: 0.5rem;" onclick="handleRunBatchGenerator()">
+            🚀 Enroll Batch & Generate Login Passwords
+          </button>
+        </div>
+
+        <!-- Sub-panel 2: Paste CSV Rows -->
+        <div id="bulk-panel-paste" style="display: none;">
+          <p style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 0.5rem;">
+            Paste student records (one per line): <br>
+            <code>RollNo, FullName, Course, TuitionFee, OtherFee, PaidFee, Password</code>
+          </p>
+          <textarea id="bulk-paste-text" class="form-control" rows="8" placeholder="23B81A0501, Aarav Kumar, B.Tech CSE, 75000, 10000, 50000, Pass@0501&#10;23B81A0502, Diya Patel, B.Tech IT, 75000, 10000, 85000, Pass@0502&#10;..."></textarea>
+          <button type="button" class="btn btn-primary" style="width: 100%; margin-top: 0.75rem;" onclick="handleBulkPasteSubmit()">
+            📥 Import Students & Create Logins
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-bulk-student')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Generated Credentials Sheet (View & Export) -->
+  <div id="modal-credentials-view" class="modal-overlay">
+    <div class="modal-card" style="max-width: 600px;">
+      <div class="modal-header">
+        <h4>🎉 Student Accounts & Login Passwords Generated</h4>
+        <button class="modal-close" onclick="closeModal('modal-credentials-view')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-success" id="cred-summary-box">
+          Students can now log in using their <strong>Roll Number</strong> and <strong>Generated Password</strong>.
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+          <span style="font-weight: 700; font-size: 0.85rem;">Login Credentials List:</span>
+          <button class="btn btn-secondary btn-sm" onclick="exportGeneratedCredentialsCSV()">
+            📥 Download Credentials Slip (CSV)
+          </button>
+        </div>
+        <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll No (Login ID)</th>
+                <th>Student Name</th>
+                <th>Password</th>
+              </tr>
+            </thead>
+            <tbody id="cred-tbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" onclick="closeModal('modal-credentials-view')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Record Payment (Admin) -->
+  <div id="modal-add-payment" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4>Record Fee Payment</h4>
+        <button class="modal-close" onclick="closeModal('modal-add-payment')">&times;</button>
+      </div>
+      <form onsubmit="handleRecordPayment(event)">
+        <input type="hidden" id="pay-student-id">
+        <div class="modal-body">
+          <div id="pay-student-summary" class="alert alert-success" style="font-size: 0.85rem;"></div>
+          <div class="form-group">
+            <label class="form-label">Payment Amount (₹) *</label>
+            <input type="number" id="pay-amount" class="form-control" min="1" step="any" placeholder="Enter amount" required>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Payment Mode</label>
+              <select id="pay-mode" class="form-control">
+                <option value="UPI / Online">UPI / Online Transfer</option>
+                <option value="Net Banking">Net Banking</option>
+                <option value="Debit / Credit Card">Debit / Credit Card</option>
+                <option value="Cash / Desk">Cash / Counter</option>
+                <option value="Bank Challan">Bank Challan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment Date</label>
+              <input type="date" id="pay-date" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Receipt / Transaction Reference (Optional)</label>
+            <input type="text" id="pay-receipt" class="form-control" placeholder="Auto-generated if left blank">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Remarks</label>
+            <input type="text" id="pay-remarks" class="form-control" placeholder="e.g. Semester 1 Fee Part-payment">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-add-payment')">Cancel</button>
+          <button type="submit" class="btn btn-success">Confirm Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Student -->
+  <div id="modal-edit-student" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4>Edit Student Details & Fees</h4>
+        <button class="modal-close" onclick="closeModal('modal-edit-student')">&times;</button>
+      </div>
+      <form onsubmit="handleUpdateStudent(event)">
+        <input type="hidden" id="edit-student-id">
+        <div class="modal-body">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Roll Number *</label>
+              <input type="text" id="edit-roll" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Full Name *</label>
+              <input type="text" id="edit-name" class="form-control" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Course *</label>
+              <input type="text" id="edit-course" list="course-options-list" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Year *</label>
+              <input type="text" id="edit-year" class="form-control" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" id="edit-email" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input type="tel" id="edit-phone" class="form-control">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Tuition Fee (₹) *</label>
+              <input type="number" id="edit-tuition" class="form-control" min="0" step="any" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Other Fee (₹) *</label>
+              <input type="number" id="edit-other" class="form-control" min="0" step="any" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Total Paid So Far (₹) *</label>
+              <input type="number" id="edit-paid" class="form-control" min="0" step="any" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Due Date</label>
+              <input type="date" id="edit-due-date" class="form-control">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reset Portal Password (Optional)</label>
+            <input type="text" id="edit-password" class="form-control" placeholder="Leave blank to keep existing password">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-edit-student')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Admin Student Receipts History -->
+  <div id="modal-student-receipts" class="modal-overlay">
+    <div class="modal-card" style="max-width: 660px;">
+      <div class="modal-header">
+        <h4 id="adm-receipts-modal-title">Student Payment Receipts</h4>
+        <button class="modal-close" onclick="closeModal('modal-student-receipts')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="adm-receipts-summary" class="alert alert-success" style="font-size: 0.84rem;"></div>
+        <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Receipt #</th>
+                <th>Date</th>
+                <th>Mode</th>
+                <th>Amount</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="adm-student-receipts-tbody">
+              <tr><td colspan="5" style="text-align: center;">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-student-receipts')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Student Self Payment -->
+  <div id="modal-student-pay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4>Pay Pending Fee Online</h4>
+        <button class="modal-close" onclick="closeModal('modal-student-pay')">&times;</button>
+      </div>
+      <form onsubmit="handleStudentSelfPayment(event)">
+        <div class="modal-body">
+          <div id="st-pay-modal-info" class="alert alert-success"></div>
+          <div class="form-group">
+            <label class="form-label">Amount to Pay (₹) *</label>
+            <input type="number" id="st-pay-amt-input" class="form-control" min="1" step="any" placeholder="Enter amount up to your pending due" oninput="validateStudentPayInput()" required>
+            <div id="st-pay-presets" class="quick-chips-row"></div>
+            <div id="st-pay-validation-msg" class="input-hint"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Gateway Mode</label>
+            <select id="st-pay-mode-select" class="form-control">
+              <option value="UPI / QR Code">UPI (GPay, PhonePe, Paytm)</option>
+              <option value="Net Banking">Net Banking</option>
+              <option value="Debit Card">Debit / Credit Card</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Remarks</label>
+            <input type="text" id="st-pay-notes" class="form-control" value="Online Portal Fee Payment">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-student-pay')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-confirm-student-pay">Pay Securely →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Printable Receipt -->
+  <div id="modal-receipt" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4>Fee Payment Receipt</h4>
+        <button class="modal-close" onclick="closeModal('modal-receipt')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="receipt-box" id="printable-receipt-content">
+          <div class="receipt-title">
+            <h3 style="font-size: 1.15rem; font-weight: 800;">UNIVERSITY / INSTITUTE NAME</h3>
+            <p style="font-size: 0.78rem; color: var(--slate-600); margin-top: 2px;">Official Fee Collection & E-Receipt</p>
+          </div>
+          <div class="receipt-row">
+            <span><strong>Receipt No:</strong></span>
+            <span id="rcpt-no">REC-0000</span>
+          </div>
+          <div class="receipt-row">
+            <span><strong>Date:</strong></span>
+            <span id="rcpt-date">--</span>
+          </div>
+          <div class="receipt-row">
+            <span><strong>Student Name:</strong></span>
+            <span id="rcpt-name">--</span>
+          </div>
+          <div class="receipt-row">
+            <span><strong>Roll Number:</strong></span>
+            <span id="rcpt-roll">--</span>
+          </div>
+          <div class="receipt-row">
+            <span><strong>Payment Mode:</strong></span>
+            <span id="rcpt-mode">--</span>
+          </div>
+          <div class="receipt-row" style="margin-top: 0.5rem; border-top: 1px solid var(--slate-200); padding-top: 0.6rem;">
+            <span><strong>Amount Paid:</strong></span>
+            <span id="rcpt-amount" style="font-size: 1.1rem; font-weight: 800; color: #059669;">₹0</span>
+          </div>
+          <div class="receipt-row">
+            <span><strong>Remarks / Purpose:</strong></span>
+            <span id="rcpt-remarks">--</span>
+          </div>
+          <div style="margin-top: 1rem; text-align: center; font-size: 0.72rem; color: var(--slate-500);">
+            This is a computer generated receipt and does not require a physical signature.
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-receipt')">Close</button>
+        <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Print Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: No Dues Clearance Certificate -->
+  <div id="modal-nodues" class="modal-overlay">
+    <div class="modal-card" style="max-width: 600px;">
+      <div class="modal-header">
+        <h4>No-Dues Clearance Certificate</h4>
+        <button class="modal-close" onclick="closeModal('modal-nodues')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="certificate-box" id="printable-certificate-content">
+          <div style="text-align: center; border-bottom: 2px solid #065f46; padding-bottom: 1rem; margin-bottom: 1.25rem;">
+            <div style="font-size: 1.6rem;">🎓</div>
+            <h2 style="font-size: 1.25rem; font-weight: 800; color: #065f46; letter-spacing: 0.03em;">STATE UNIVERSITY OF TECHNOLOGY</h2>
+            <p style="font-size: 0.75rem; text-transform: uppercase; color: var(--slate-600); letter-spacing: 0.08em; margin-top: 3px;">Office of Academic Accounts & Finance</p>
+            <h3 style="font-size: 1rem; font-weight: 700; margin-top: 0.75rem; color: #0f172a; text-decoration: underline;">OFFICIAL NO-DUES CLEARANCE CERTIFICATE</h3>
+          </div>
+
+          <div style="font-size: 0.88rem; line-height: 1.6; color: var(--slate-800);">
+            <p><strong>Certificate Ref:</strong> <span id="cert-id" style="font-family: monospace; font-weight: 700; color: #047857;">NODUES-2026-0001</span></p>
+            <p><strong>Date of Issue:</strong> <span id="cert-date">November 18, 2026</span></p>
+            
+            <div style="margin: 1.1rem 0; padding: 0.85rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px;">
+              This is to officially certify that <strong><span id="cert-name">Student Name</span></strong>, bearing Roll Number <strong><span id="cert-roll">21B81A0502</span></strong>, enrolled in <strong><span id="cert-course">B.Tech IT</span></strong> (<span id="cert-year">3rd Year</span>), has cleared and satisfied all prescribed academic fees, tuition costs, laboratory fees, and library dues for the academic year.
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-top: 0.75rem; font-size: 0.82rem;">
+              <span>Total Assessed Fee: <strong><span id="cert-total">₹85,000</span></strong></span>
+              <span>Total Paid: <strong><span id="cert-paid">₹85,000</span></strong></span>
+              <span style="color: #059669; font-weight: 700;">Balance Due: ₹0.00</span>
+            </div>
+
+            <p style="margin-top: 1.25rem; font-size: 0.8rem; color: var(--slate-600);">
+              The candidate is formally cleared for semester examination admission, hall ticket issuance, and academic progression.
+            </p>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 2rem; padding-top: 1rem; border-top: 1px dashed var(--slate-300);">
+            <div style="text-align: center; font-size: 0.72rem; color: var(--slate-500);">
+              <div style="color: #059669; font-weight: 700; font-size: 0.85rem; margin-bottom: 2px;">✔ Digitally Certified</div>
+              Campus ERP Automated Record
+            </div>
+            <div style="text-align: center; font-size: 0.75rem;">
+              <div style="font-weight: 700; color: var(--slate-800);">Finance & Accounts Officer</div>
+              State University of Technology
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-nodues')">Close</button>
+        <button type="button" class="btn btn-success" onclick="window.print()">🖨️ Print Certificate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Voice & Message Assistant Floating Widget -->
+  <div id="ai-assistant-bubble" class="ai-assistant-bubble" onclick="toggleAIChat()" title="Ask AI Voice Assistant">
+    <div class="pulse-ring"></div>
+    <span style="font-size: 1.5rem;">🤖</span>
+  </div>
+
+  <div id="ai-chat-window" class="ai-chat-window">
+    <div class="ai-chat-header">
+      <div class="ai-chat-title">
+        <div class="ai-avatar">🎙️</div>
+        <div>
+          <h4>Campus Voice Assistant</h4>
+          <p id="ai-status-subtext">Voice & text enabled • Ready</p>
+        </div>
+      </div>
+      <div class="ai-header-controls">
+        <button id="btn-toggle-tts" class="ai-icon-btn" onclick="toggleSpeechOutput()" title="Toggle voice response (TTS)">
+          🔊
+        </button>
+        <button class="ai-icon-btn" onclick="toggleAIChat()" title="Close">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <div id="ai-messages" class="ai-chat-messages">
+      <!-- AI messages populated dynamically -->
+    </div>
+
+    <div id="ai-quick-chips" class="ai-quick-chips">
+      <!-- Contextual prompt chips injected by JS -->
+    </div>
+
+    <form class="ai-chat-input-bar" onsubmit="handleAISend(event)">
+      <button type="button" id="btn-ai-mic" class="btn-mic" onclick="toggleSpeechRecognition()" title="Speak via Microphone">
+        🎙️
+      </button>
+      <input type="text" id="ai-input-text" class="ai-input" placeholder="Ask fee, receipts, dues, or click 🎙️..." autocomplete="off">
+      <button type="submit" id="btn-ai-send" class="btn-send" title="Send message">
+        ➤
+      </button>
+    </form>
+  </div>
+
+  <!-- Non-blocking Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
